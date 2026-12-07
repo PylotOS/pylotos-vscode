@@ -338,15 +338,50 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     ModuleConfiguratorPanel.open(firmwareRepoPath, deviceManager, board);
   });
 
-  register("pylotos.buildFirmware", () => {
+  register("pylotos.buildFirmware", async () => {
     if (!firmwareRepoPath) {
       vscode.window.showErrorMessage("Open the PylotOS/pylotos firmware repository first.");
       return;
     }
     const board = vscode.workspace.getConfiguration("pylotos").get<string>("targetBoard", "m5stack_cardputer_adv");
+    let mode = "local";
+    if (!process.env.IDF_PATH) {
+      const pick = await vscode.window.showQuickPick(
+        [
+          {
+            label: "$(package) Docker Build (espressif/idf:v5.5.6)",
+            description: "Recommended on Windows/macOS — zero local ESP-IDF or GNU make required",
+            id: "docker",
+          },
+          {
+            label: "$(cloud-upload) GitHub Actions Cloud Build",
+            description: "Zero local tools — builds in the cloud via custom-firmware.yml",
+            id: "cloud",
+          },
+          {
+            label: "$(terminal) Local Shell (tools/build.py)",
+            description: "Requires activated ESP-IDF v5.5.6 + GNU make on PATH",
+            id: "local",
+          },
+        ],
+        { placeHolder: `ESP-IDF v5.5.6 not detected in IDE env — how should ${board} be built?` },
+      );
+      if (!pick) return;
+      mode = pick.id;
+    }
+
     const term = vscode.window.createTerminal({ name: `PylotOS Build (${board})`, cwd: firmwareRepoPath });
     term.show();
-    term.sendText(buildPythonTerminalLine(["tools/build.py", "--board", board]));
+    if (mode === "docker") {
+      const mountSrc = process.platform === "win32" ? '"${PWD}:/work"' : '"$PWD:/work"';
+      term.sendText(
+        `docker run --rm -v ${mountSrc} -w /work espressif/idf:v5.5.6 bash -lc "git config --global --add safe.directory '*' && python3 tools/build.py --board ${board}"`,
+      );
+    } else if (mode === "cloud") {
+      term.sendText(`gh workflow run custom-firmware.yml -R PylotOS/pylotos -f board=${board} -f profile=default`);
+    } else {
+      term.sendText(buildPythonTerminalLine(["tools/build.py", "--board", board]));
+    }
   });
 
   register("pylotos.triggerCloudBuild", () => {

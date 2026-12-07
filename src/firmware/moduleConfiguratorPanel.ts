@@ -69,6 +69,21 @@ export class ModuleConfiguratorPanel {
         const term = vscode.window.createTerminal({ name: `PylotOS Build (${boardId})`, cwd: firmwareRepoPath });
         term.show();
         term.sendText(buildPythonTerminalLine(args));
+      } else if (msg.type === "buildDocker") {
+        if (!firmwareRepoPath) {
+          vscode.window.showErrorMessage("Open the PylotOS/pylotos firmware repo (or configure pylotos.firmwareRepoPath) to build with Docker.");
+          return;
+        }
+        const pyArgs = ["tools/build.py", "--board", boardId, "--profile", profile];
+        if (deltaStr) pyArgs.push("--modules", deltaStr);
+        if (securityProfile !== "none") pyArgs.push("--security-profile", securityProfile);
+        if (debugSanitizers) pyArgs.push("--debug-sanitizers");
+        const term = vscode.window.createTerminal({ name: `PylotOS Docker Build (${boardId})`, cwd: firmwareRepoPath });
+        term.show();
+        const mountSrc = process.platform === "win32" ? '"${PWD}:/work"' : '"$PWD:/work"';
+        term.sendText(
+          `docker run --rm -v ${mountSrc} -w /work espressif/idf:v5.5.6 bash -lc "git config --global --add safe.directory '*' && python3 ${pyArgs.join(" ")}"`,
+        );
       } else if (msg.type === "buildCloud") {
         const ghArgs = [
           "gh workflow run custom-firmware.yml -R PylotOS/pylotos",
@@ -231,8 +246,9 @@ export class ModuleConfiguratorPanel {
     </div>
     <div class="bar"><div class="fill" id="budgetFill"></div></div>
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
-      <button class="primary" id="buildLocalBtn">Build Locally (tools/build.py)</button>
+      <button class="primary" id="buildDockerBtn">Docker Build (espressif/idf:v5.5.6)</button>
       <button class="gold" id="buildCloudBtn">Cloud Build (GitHub Actions)</button>
+      <button id="buildLocalBtn">Local Shell (ESP-IDF + make)</button>
       <button id="saveBtn">Save .pylot-build.json</button>
       <button id="otaBtn">Push *-ota.bin via LAN :8266</button>
     </div>
@@ -347,6 +363,7 @@ export class ModuleConfiguratorPanel {
       debugSanitizers: document.getElementById('sanChk').checked
     });
   }
+  document.getElementById('buildDockerBtn').onclick = () => post('buildDocker');
   document.getElementById('buildLocalBtn').onclick = () => post('buildLocal');
   document.getElementById('buildCloudBtn').onclick = () => post('buildCloud');
   document.getElementById('saveBtn').onclick = () => post('saveConfig');
