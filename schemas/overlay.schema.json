@@ -1,0 +1,16 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "PylotOS Hardware Overlay (.overlays/*.json)",
+  "type": "object",
+  "required": ["id", "name", "subsystem", "driver", "params"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9_\\-]+$" },
+    "name": { "type": "string" },
+    "boards": { "type": "array", "items": { "type": "string" } },
+    "subsystem": { "type": "string", "enum": ["rf", "nfc", "ir", "gnss", "net", "can", "rs485", "audio", "sensor"] },
+    "driver": { "type": "string" },
+    "port": { "type": "string" },
+    "region": { "type": "string", "enum": ["EU868", "US915", "AU915", "AS923", "KR920", "IN865"] },
+    "params": { "type": "object" }
+  }
+}

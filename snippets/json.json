@@ -1,0 +1,20 @@
+{
+  "PylotOS Hardware Overlay": {
+    "prefix": "pylotos-overlay",
+    "description": "Declarative PylotOS hardware expansion overlay JSON",
+    "body": [
+      "{",
+      "  \"id\": \"${1:my_expansion_overlay}\",",
+      "  \"name\": \"${2:My Expansion Module}\",",
+      "  \"boards\": [\"${3:m5stack_cardputer_adv}\"],",
+      "  \"subsystem\": \"${4|rf,nfc,ir,gnss,net,can,rs485|}\",",
+      "  \"driver\": \"${5:sx1262}\",",
+      "  \"port\": \"${6:ext_cap}\",",
+      "  \"params\": {",
+      "    \"spi_host\": 2,",
+      "    \"cs\": 5",
+      "  }",
+      "}"
+    ]
+  }
+}

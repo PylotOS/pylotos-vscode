@@ -1,0 +1,21 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "PylotOS Board Profile (board.json v2)",
+  "type": "object",
+  "required": ["board_id", "board_name", "chip", "flash_mb", "partition_table", "flash_offset"],
+  "properties": {
+    "board_id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+    "board_name": { "type": "string" },
+    "vendor": { "type": "string" },
+    "category": { "type": "string" },
+    "chip": { "type": "string", "enum": ["esp32", "esp32s3", "esp32c3", "esp32c6", "esp32p4"] },
+    "flash_mb": { "type": "integer", "enum": [4, 8, 16, 32] },
+    "psram_mb": { "type": "integer", "minimum": 0 },
+    "partition_table": { "type": "string" },
+    "min_kernel_version": { "type": "string" },
+    "flash_offset": { "type": "string", "enum": ["0x0", "0x1000"] },
+    "radios": { "type": "object" },
+    "expansion_ports": { "type": "object" },
+    "wired": { "type": "object" }
+  }
+}

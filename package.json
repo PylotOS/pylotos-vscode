@@ -1,0 +1,622 @@
+{
+  "name": "pylotos-vscode",
+  "displayName": "PylotOS — MicroPython App, Remote ICD & Firmware Studio",
+  "description": "Official Open VSX & VS Code IDE extension for PylotOS: MicroPython app dev, hybrid 30-board simulator & on-device Remote ICD debugger, live physical Hardware Inspector (GPIO/I2C/Tasks), and ESP32 Firmware Studio.",
+  "version": "0.1.0",
+  "publisher": "pylotos",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "homepage": "https://pylotos.org",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/PylotOS/pylotos-vscode.git"
+  },
+  "bugs": {
+    "url": "https://github.com/PylotOS/pylotos-vscode/issues"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Debuggers",
+    "Programming Languages",
+    "Snippets",
+    "Linters",
+    "Other"
+  ],
+  "keywords": [
+    "pylotos",
+    "micropython",
+    "esp32",
+    "esp32-s3",
+    "esp32-c3",
+    "esp32-c6",
+    "m5stack",
+    "iot",
+    "embedded",
+    "icd",
+    "debugger",
+    "open-vsx"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "scripts": {
+    "build": "node esbuild.mjs --production",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src tests",
+    "test": "vitest run",
+    "sync-stubs": "node scripts/sync_sdk_assets.mjs",
+    "package": "npm run build && npx @vscode/vsce package --no-dependencies -o dist/pylotos-vscode.vsix"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/vscode": "^1.90.0",
+    "@typescript-eslint/eslint-plugin": "^8.18.0",
+    "@typescript-eslint/parser": "^8.18.0",
+    "@vscode/vsce": "^3.2.1",
+    "esbuild": "^0.24.2",
+    "eslint": "^9.17.0",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "pylotos-sidebar",
+          "title": "PylotOS",
+          "icon": "media/activity-icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "pylotos-sidebar": [
+        {
+          "id": "pylotos.devicesView",
+          "name": "Devices & Fleet"
+        },
+        {
+          "id": "pylotos.appsView",
+          "name": "Device /apps & Services"
+        },
+        {
+          "id": "pylotos.templatesView",
+          "name": "App Templates & SDK"
+        },
+        {
+          "id": "pylotos.firmwareView",
+          "name": "Firmware & Board Studio",
+          "when": "pylotos.isFirmwareWorkspace || config.pylotos.firmwareRepoPath != ''"
+        }
+      ]
+    },
+    "debuggers": [
+      {
+        "type": "pylotos-device",
+        "label": "PylotOS Remote Device ICD (Wi-Fi / USB)",
+        "languages": [
+          "python"
+        ],
+        "configurationAttributes": {
+          "launch": {
+            "required": [
+              "program"
+            ],
+            "properties": {
+              "program": {
+                "type": "string",
+                "description": "Local MicroPython app file to deploy and debug on the PylotOS device",
+                "default": "${file}"
+              },
+              "host": {
+                "type": "string",
+                "description": "Target PylotOS device hostname or IP (leave empty to use active device)",
+                "default": ""
+              },
+              "port": {
+                "type": "number",
+                "description": "PylotOS LAN API port",
+                "default": 8266
+              },
+              "stopOnEntry": {
+                "type": "boolean",
+                "description": "Pause on the first cooperative async statement",
+                "default": false
+              },
+              "openScreenMirror": {
+                "type": "boolean",
+                "description": "Automatically open Live Physical LCD Mirror alongside debugging",
+                "default": true
+              },
+              "openHardwareInspector": {
+                "type": "boolean",
+                "description": "Automatically open Live Physical Hardware ICD Inspector",
+                "default": false
+              }
+            }
+          },
+          "attach": {
+            "properties": {
+              "host": {
+                "type": "string",
+                "description": "Target PylotOS device hostname or IP",
+                "default": ""
+              },
+              "port": {
+                "type": "number",
+                "description": "PylotOS LAN API port",
+                "default": 8266
+              }
+            }
+          }
+        },
+        "initialConfigurations": [
+          {
+            "type": "pylotos-device",
+            "request": "launch",
+            "name": "PylotOS: Remote ICD on Device (Current File)",
+            "program": "${file}",
+            "stopOnEntry": false,
+            "openScreenMirror": true
+          }
+        ]
+      },
+      {
+        "type": "pylotos-sim",
+        "label": "PylotOS 30-Board Simulator (debugpy)",
+        "languages": [
+          "python"
+        ],
+        "configurationAttributes": {
+          "launch": {
+            "required": [
+              "program"
+            ],
+            "properties": {
+              "program": {
+                "type": "string",
+                "description": "MicroPython app script to debug inside pylotos-sim",
+                "default": "${file}"
+              },
+              "board": {
+                "type": "string",
+                "description": "Target PylotOS board profile ID",
+                "default": "m5stack_cardputer_adv"
+              },
+              "theme": {
+                "type": "string",
+                "enum": [
+                  "dark",
+                  "light",
+                  "high_contrast"
+                ],
+                "default": "dark"
+              },
+              "port": {
+                "type": "number",
+                "description": "Local simulator HTTP preview port (0 for auto)",
+                "default": 0
+              },
+              "stopOnEntry": {
+                "type": "boolean",
+                "default": false
+              }
+            }
+          }
+        },
+        "initialConfigurations": [
+          {
+            "type": "pylotos-sim",
+            "request": "launch",
+            "name": "PylotOS: Debug in 30-Board Simulator",
+            "program": "${file}",
+            "board": "m5stack_cardputer_adv",
+            "theme": "dark"
+          }
+        ]
+      }
+    ],
+    "breakpoints": [
+      {
+        "language": "python"
+      }
+    ],
+    "commands": [
+      {
+        "command": "pylotos.discoverDevices",
+        "title": "Discover LAN & USB Devices",
+        "category": "PylotOS",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "pylotos.addDevice",
+        "title": "Add LAN Device Manually",
+        "category": "PylotOS",
+        "icon": "$(add)"
+      },
+      {
+        "command": "pylotos.selectActiveDevice",
+        "title": "Select Active Device",
+        "category": "PylotOS"
+      },
+      {
+        "command": "pylotos.setOtaKey",
+        "title": "Set / Clear Device OTA Key (SecretStorage)",
+        "category": "PylotOS",
+        "icon": "$(key)"
+      },
+      {
+        "command": "pylotos.identifyDevice",
+        "title": "Identify Device (Banner + Beep)",
+        "category": "PylotOS",
+        "icon": "$(bell)"
+      },
+      {
+        "command": "pylotos.newApp",
+        "title": "New MicroPython App Project",
+        "category": "PylotOS",
+        "icon": "$(new-file)"
+      },
+      {
+        "command": "pylotos.deployAndRun",
+        "title": "Deploy & Run Current App on Device",
+        "category": "PylotOS",
+        "icon": "$(rocket)"
+      },
+      {
+        "command": "pylotos.deployOnly",
+        "title": "Deploy Current App (Without Running)",
+        "category": "PylotOS"
+      },
+      {
+        "command": "pylotos.toggleWatchDeploy",
+        "title": "Toggle Auto-Deploy on Save (Watch Mode)",
+        "category": "PylotOS",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "pylotos.stopRunningApp",
+        "title": "Stop Running App on Device",
+        "category": "PylotOS",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "pylotos.rollbackApp",
+        "title": "Rollback App to Previous .bak Version",
+        "category": "PylotOS",
+        "icon": "$(discard)"
+      },
+      {
+        "command": "pylotos.editAppConfig",
+        "title": "Open 3-Layer App Config Editor",
+        "category": "PylotOS",
+        "icon": "$(settings-gear)"
+      },
+      {
+        "command": "pylotos.packPylotApp",
+        "title": "Package App as .pylot-app Bundle",
+        "category": "PylotOS",
+        "icon": "$(package)"
+      },
+      {
+        "command": "pylotos.openScreenMirror",
+        "title": "Open Live Physical LCD Mirror & UI Inspector",
+        "category": "PylotOS",
+        "icon": "$(device-mobile)"
+      },
+      {
+        "command": "pylotos.openHardwareInspector",
+        "title": "Open Live Physical Hardware ICD Inspector (GPIO / I2C / Tasks)",
+        "category": "PylotOS",
+        "icon": "$(circuit-board)"
+      },
+      {
+        "command": "pylotos.debugOnDevice",
+        "title": "Debug Current App on Physical Device (Remote ICD)",
+        "category": "PylotOS",
+        "icon": "$(debug-alt)"
+      },
+      {
+        "command": "pylotos.runSimulator",
+        "title": "Preview Current App in 30-Board Simulator",
+        "category": "PylotOS",
+        "icon": "$(play)"
+      },
+      {
+        "command": "pylotos.debugSimulator",
+        "title": "Debug Current App in 30-Board Simulator (F5 / debugpy)",
+        "category": "PylotOS",
+        "icon": "$(debug-start)"
+      },
+      {
+        "command": "pylotos.selectTargetBoard",
+        "title": "Select Target Board Profile (30 Boards)",
+        "category": "PylotOS"
+      },
+      {
+        "command": "pylotos.openUsbTerminal",
+        "title": "Open USB pylot> / REPL Serial Terminal",
+        "category": "PylotOS",
+        "icon": "$(terminal)"
+      },
+      {
+        "command": "pylotos.streamDeviceLogs",
+        "title": "Stream Device App Logs & Traceback Mapper",
+        "category": "PylotOS",
+        "icon": "$(output)"
+      },
+      {
+        "command": "pylotos.configureStubs",
+        "title": "Configure Python IntelliSense Stubs (hal, pylotos.*)",
+        "category": "PylotOS"
+      },
+      {
+        "command": "pylotos.openModuleConfigurator",
+        "title": "Open Custom Firmware & Module Configurator",
+        "category": "PylotOS",
+        "icon": "$(tools)"
+      },
+      {
+        "command": "pylotos.buildFirmware",
+        "title": "Build Firmware Locally (tools/build.py)",
+        "category": "PylotOS",
+        "icon": "$(gear)"
+      },
+      {
+        "command": "pylotos.triggerCloudBuild",
+        "title": "Trigger GitHub Actions Cloud Firmware Build",
+        "category": "PylotOS",
+        "icon": "$(cloud-upload)"
+      },
+      {
+        "command": "pylotos.flashUsbFirmware",
+        "title": "Flash Firmware over USB (with Optional NVS v2 Wi-Fi Pre-Config)",
+        "category": "PylotOS",
+        "icon": "$(zap)"
+      },
+      {
+        "command": "pylotos.pushLanOta",
+        "title": "Push Firmware Update over LAN OTA (:8266)",
+        "category": "PylotOS",
+        "icon": "$(broadcast)"
+      },
+      {
+        "command": "pylotos.decodeCoredump",
+        "title": "Decode Flash ELF CoreDump / Backtrace (addr2line + GDB)",
+        "category": "PylotOS",
+        "icon": "$(bug)"
+      },
+      {
+        "command": "pylotos.startJtagDebug",
+        "title": "Start Remote / Local OpenOCD USB-JTAG C GDB Session",
+        "category": "PylotOS",
+        "icon": "$(remote)"
+      },
+      {
+        "command": "pylotos.scaffoldBoard",
+        "title": "New Board Porting Wizard (boards/<id>/)",
+        "category": "PylotOS",
+        "icon": "$(extensions)"
+      },
+      {
+        "command": "pylotos.runQemuSmoke",
+        "title": "Run ESP32-S3 QEMU Boot Smoke Test",
+        "category": "PylotOS",
+        "icon": "$(beaker)"
+      },
+      {
+        "command": "pylotos.checkStubParity",
+        "title": "Check C-HAL <-> pylotos-sdk .pyi Stub Parity",
+        "category": "PylotOS",
+        "icon": "$(checklist)"
+      },
+      {
+        "command": "pylotos.configureMcpBridge",
+        "title": "Configure AI Agent LAN MCP Bridge (.mcp.json)",
+        "category": "PylotOS",
+        "icon": "$(sparkle)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "pylotos.discoverDevices",
+          "when": "view == pylotos.devicesView",
+          "group": "navigation"
+        },
+        {
+          "command": "pylotos.addDevice",
+          "when": "view == pylotos.devicesView",
+          "group": "navigation"
+        },
+        {
+          "command": "pylotos.openHardwareInspector",
+          "when": "view == pylotos.devicesView",
+          "group": "navigation"
+        },
+        {
+          "command": "pylotos.openModuleConfigurator",
+          "when": "view == pylotos.firmwareView",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "pylotos.openScreenMirror",
+          "when": "view == pylotos.devicesView && viewItem == pylotosDevice",
+          "group": "inline"
+        },
+        {
+          "command": "pylotos.openHardwareInspector",
+          "when": "view == pylotos.devicesView && viewItem == pylotosDevice",
+          "group": "inline"
+        },
+        {
+          "command": "pylotos.setOtaKey",
+          "when": "view == pylotos.devicesView && viewItem == pylotosDevice",
+          "group": "pylotos@1"
+        },
+        {
+          "command": "pylotos.identifyDevice",
+          "when": "view == pylotos.devicesView && viewItem == pylotosDevice",
+          "group": "pylotos@2"
+        },
+        {
+          "command": "pylotos.decodeCoredump",
+          "when": "view == pylotos.devicesView && viewItem == pylotosDevice",
+          "group": "pylotos@3"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "pylotos.deployAndRun",
+          "when": "resourceLangId == python",
+          "group": "navigation"
+        },
+        {
+          "command": "pylotos.debugOnDevice",
+          "when": "resourceLangId == python",
+          "group": "navigation"
+        },
+        {
+          "command": "pylotos.runSimulator",
+          "when": "resourceLangId == python",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "PylotOS",
+      "properties": {
+        "pylotos.targetBoard": {
+          "type": "string",
+          "default": "m5stack_cardputer_adv",
+          "description": "Default target PylotOS board profile used for simulator previews, capability checks, and firmware builds."
+        },
+        "pylotos.devices": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Static LAN device addresses (e.g. 'pylotos-cardputer.local:8266' or '192.168.1.42:8266') merged with mDNS discovery."
+        },
+        "pylotos.pythonPath": {
+          "type": "string",
+          "default": "python3",
+          "description": "Python interpreter used for pylotos-sim, USB serial bridge, esptool, and firmware tools."
+        },
+        "pylotos.firmwareRepoPath": {
+          "type": "string",
+          "default": "",
+          "description": "Optional path to a local PylotOS/pylotos firmware checkout (auto-detected if open in workspace)."
+        },
+        "pylotos.sdkRepoPath": {
+          "type": "string",
+          "default": "",
+          "description": "Optional path to a local PylotOS/pylotos-sdk checkout (for editable pylotos-sim and stub sync)."
+        },
+        "pylotos.autoConfigureStubs": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically configure basedpyright/pyright/pylance extraPaths with bundled PylotOS .pyi stubs."
+        },
+        "pylotos.enableMicroPythonLinter": {
+          "type": "boolean",
+          "default": true,
+          "description": "Highlight CPython-only APIs and missing HAL module capabilities in MicroPython app files."
+        },
+        "pylotos.mdnsTimeoutMs": {
+          "type": "number",
+          "default": 1200,
+          "description": "mDNS _pylotos._tcp.local. discovery timeout in milliseconds."
+        },
+        "pylotos.remoteJtagHost": {
+          "type": "string",
+          "default": "localhost",
+          "description": "Host running OpenOCD GDB server (:3333) for local or remote SSH-tunneled C firmware JTAG debugging."
+        },
+        "pylotos.remoteJtagPort": {
+          "type": "number",
+          "default": 3333,
+          "description": "OpenOCD GDB server TCP port."
+        }
+      }
+    },
+    "jsonValidation": [
+      {
+        "fileMatch": "**/boards/*/board.json",
+        "url": "./schemas/board.schema.json"
+      },
+      {
+        "fileMatch": [
+          "**/.overlays/*.json",
+          "**/*.overlay.json",
+          "**/examples/overlays/*.json"
+        ],
+        "url": "./schemas/overlay.schema.json"
+      },
+      {
+        "fileMatch": "*.pylot-app",
+        "url": "./schemas/pylot-app.schema.json"
+      },
+      {
+        "fileMatch": "apps-index.json",
+        "url": "./schemas/apps-index.schema.json"
+      },
+      {
+        "fileMatch": [
+          "*.pylot-build.json",
+          "pylotos-build.json"
+        ],
+        "url": "./schemas/pylot-build.schema.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "python",
+        "path": "./snippets/python.json"
+      },
+      {
+        "language": "json",
+        "path": "./snippets/json.json"
+      }
+    ],
+    "taskDefinitions": [
+      {
+        "type": "pylotos",
+        "required": [
+          "task"
+        ],
+        "properties": {
+          "task": {
+            "type": "string",
+            "enum": [
+              "build-firmware",
+              "build-recovery",
+              "qemu-smoke",
+              "host-tests",
+              "sim-preview"
+            ],
+            "description": "PylotOS task action"
+          },
+          "board": {
+            "type": "string",
+            "description": "Board ID under boards/"
+          },
+          "profile": {
+            "type": "string",
+            "description": "Firmware module preset profile"
+          },
+          "modules": {
+            "type": "string",
+            "description": "Module delta string (e.g. +camera,-sshd)"
+          }
+        }
+      }
+    ]
+  }
+}

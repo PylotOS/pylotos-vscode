@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "PylotOS Custom Firmware Build Config",
+  "type": "object",
+  "required": ["board"],
+  "properties": {
+    "board": { "type": "string" },
+    "profile": {
+      "type": "string",
+      "enum": ["default", "minimal", "vision_camera", "headless_iot", "industrial", "full"]
+    },
+    "modules": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "array", "items": { "type": "string" } }
+      ]
+    },
+    "security_profile": {
+      "type": "string",
+      "enum": ["none", "hmac_nvs", "virtual_efuse", "prod", "tee_c6"]
+    },
+    "usb_mode": {
+      "type": "string",
+      "enum": ["jtag", "cdc_msc_hid", "host", "ncm"]
+    },
+    "debug_sanitizers": { "type": "boolean" }
+  }
+}

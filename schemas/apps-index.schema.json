@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "PylotOS Signed App Store Index (apps-index.json)",
+  "type": "object",
+  "required": ["schema", "apps"],
+  "properties": {
+    "schema": { "const": "pylotos-apps-index-v1" },
+    "catalog_sha256": { "type": "string" },
+    "signature_ecdsa_p256": { "type": "string" },
+    "apps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "version", "url", "sha256"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "version": { "type": "string" },
+          "caps": { "type": "array", "items": { "type": "string" } },
+          "chips": { "type": "array", "items": { "type": "string" } },
+          "size_bytes": { "type": "integer" },
+          "sha256": { "type": "string" },
+          "url": { "type": "string" }
+        }
+      }
+    }
+  }
+}
