@@ -21,11 +21,10 @@ import {
 } from "./firmware/firmwareTools";
 import { startJtagDebugSession } from "./firmware/jtagGdbManager";
 import { ModuleConfiguratorPanel } from "./firmware/moduleConfiguratorPanel";
+import { ToolchainManager } from "./firmware/toolchainManager";
 import { HardwareInspectorPanel } from "./icd/hardwareInspectorPanel";
 import { UsbSerialBridge } from "./transport/usbBridge";
 import type { PylotDevice } from "./types";
-import { commandExists } from "./utils/pythonResolver";
-import { buildPythonTerminalLine } from "./utils/vscodePython";
 import {
   AppsTreeProvider,
   DevicesTreeProvider,
@@ -44,6 +43,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   await vscode.commands.executeCommand("setContext", "pylotos.isFirmwareWorkspace", Boolean(firmwareRepoPath));
 
   const usbBridge = new UsbSerialBridge(context.extensionPath);
+  const toolchainManager = new ToolchainManager(context.extensionPath);
   const deviceManager = new DeviceManager(context, usbBridge);
   const deployer = new AppDeployer(deviceManager);
   const diagnostics = new MicroPythonDiagnosticsProvider();
@@ -334,9 +334,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   register("pylotos.configureStubs", () => configurePythonStubs(context.extensionPath, true));
 
   // --- Firmware & Board Studio Commands ---
+  register("pylotos.setupToolchain", () => toolchainManager.runSetupWizard(firmwareRepoPath));
+
   register("pylotos.openModuleConfigurator", () => {
     const board = vscode.workspace.getConfiguration("pylotos").get<string>("targetBoard", "m5stack_cardputer_adv");
-    ModuleConfiguratorPanel.open(firmwareRepoPath, deviceManager, board);
+    ModuleConfiguratorPanel.open(firmwareRepoPath, deviceManager, toolchainManager, board);
   });
 
   register("pylotos.buildFirmware", async () => {
@@ -345,78 +347,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       return;
     }
     const board = vscode.workspace.getConfiguration("pylotos").get<string>("targetBoard", "m5stack_cardputer_adv");
-    const hasIdf = Boolean(process.env.IDF_PATH);
-    const hasDocker = commandExists("docker");
-    const hasGh = commandExists("gh");
-
-    let mode = "local";
-    if (!hasIdf) {
-      const choices: Array<{ label: string; description: string; id: string }> = [];
-      if (hasDocker) {
-        choices.push({
-          label: "$(package) Docker Build (espressif/idf:v5.5.6)",
-          description: "Local container build — zero ESP-IDF or GNU make required",
-          id: "docker",
-        });
-      }
-      choices.push({
-        label: "$(cloud-upload) GitHub Actions Cloud Build (Recommended — Zero Local Install)",
-        description: hasGh
-          ? "Triggers custom-firmware.yml via gh CLI"
-          : "Opens GitHub Actions Custom Firmware Builder in browser",
-        id: "cloud",
-      });
-      if (!hasDocker) {
-        choices.push({
-          label: "$(package) Install Docker Desktop (for Local Container Builds)",
-          description: "docker not found on PATH — opens Docker Desktop download page",
-          id: "install-docker",
-        });
-      }
-      choices.push({
-        label: "$(terminal) Local Shell (tools/build.py)",
-        description: "Requires activated ESP-IDF v5.5.6 + GNU make on PATH",
-        id: "local",
-      });
-      const pick = await vscode.window.showQuickPick(choices, {
-        placeHolder: `ESP-IDF v5.5.6 not detected locally — how should ${board} be built?`,
-      });
-      if (!pick) return;
-      mode = pick.id;
-    }
-
-    if (mode === "install-docker") {
-      await vscode.env.openExternal(vscode.Uri.parse("https://www.docker.com/products/docker-desktop/"));
-      return;
-    }
-    if (mode === "cloud" && !hasGh) {
-      await vscode.env.clipboard.writeText(board);
-      await vscode.env.openExternal(
-        vscode.Uri.parse("https://github.com/PylotOS/pylotos/actions/workflows/custom-firmware.yml"),
-      );
-      vscode.window.showInformationMessage(
-        `Opened GitHub Actions Custom Firmware Builder! Board ID '${board}' copied to clipboard — click 'Run workflow'.`,
-      );
-      return;
-    }
-
-    const term = vscode.window.createTerminal({ name: `PylotOS Build (${board})`, cwd: firmwareRepoPath });
-    term.show();
-    if (mode === "docker") {
-      const mountSrc = process.platform === "win32" ? '"${PWD}:/work"' : '"$PWD:/work"';
-      term.sendText(
-        `docker run --rm -v ${mountSrc} -w /work espressif/idf:v5.5.6 bash -lc "git config --global --add safe.directory '*' && python3 tools/build.py --board ${board}"`,
-      );
-    } else if (mode === "cloud") {
-      term.sendText(`gh workflow run custom-firmware.yml -R PylotOS/pylotos -f board=${board} -f profile=default`);
-    } else {
-      term.sendText(buildPythonTerminalLine(["tools/build.py", "--board", board]));
-    }
+    await toolchainManager.launchLocalBuild(firmwareRepoPath, ["tools/build.py", "--board", board], `PylotOS Build (${board})`);
   });
 
   register("pylotos.triggerCloudBuild", () => {
     const board = vscode.workspace.getConfiguration("pylotos").get<string>("targetBoard", "m5stack_cardputer_adv");
-    ModuleConfiguratorPanel.open(firmwareRepoPath, deviceManager, board);
+    ModuleConfiguratorPanel.open(firmwareRepoPath, deviceManager, toolchainManager, board);
   });
 
   register("pylotos.flashUsbFirmware", async () => {

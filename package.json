@@ -418,6 +418,12 @@
         "title": "Configure AI Agent LAN MCP Bridge (.mcp.json)",
         "category": "PylotOS",
         "icon": "$(sparkle)"
+      },
+      {
+        "command": "pylotos.setupToolchain",
+        "title": "Setup / Auto-Install Local Firmware Toolchain (ESP-IDF v5.5.6 + make/gcc)",
+        "category": "PylotOS",
+        "icon": "$(tools)"
       }
     ],
     "menus": {
@@ -513,6 +519,11 @@
           "type": "string",
           "default": "",
           "description": "Optional path to a local PylotOS/pylotos firmware checkout (auto-detected if open in workspace)."
+        },
+        "pylotos.espIdfPath": {
+          "type": "string",
+          "default": "",
+          "description": "Local ESP-IDF v5.5.6 installation directory (auto-detected from IDF_PATH or ~/.pylotos/esp-idf; populated automatically by Setup Local Firmware Toolchain)."
         },
         "pylotos.sdkRepoPath": {
           "type": "string",

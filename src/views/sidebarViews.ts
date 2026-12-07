@@ -168,6 +168,7 @@ export class FirmwareTreeProvider implements vscode.TreeDataProvider<PylotTreeIt
 
   getChildren(): PylotTreeItem[] {
     const entries: Array<{ label: string; desc: string; icon: string; cmd: string }> = [
+      { label: "Setup / Auto-Install Local Toolchain", desc: "ESP-IDF v5.5.6 + make/gcc / Docker", icon: "cloud-download", cmd: "pylotos.setupToolchain" },
       { label: "Custom Firmware & Module Configurator", desc: "33 Modules + ota_0 Meter", icon: "tools", cmd: "pylotos.openModuleConfigurator" },
       { label: "Build Firmware Locally", desc: "tools/build.py (ESP-IDF v5.5.6)", icon: "gear", cmd: "pylotos.buildFirmware" },
       { label: "Trigger GitHub Actions Cloud Build", desc: "custom-firmware.yml", icon: "cloud-upload", cmd: "pylotos.triggerCloudBuild" },

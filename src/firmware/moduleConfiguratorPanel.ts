@@ -12,10 +12,15 @@ import {
 import type { DeviceManager } from "../deviceManager";
 import type { BoardCatalogEntry } from "../types";
 import { commandExists } from "../utils/pythonResolver";
-import { buildPythonTerminalLine } from "../utils/vscodePython";
+import type { ToolchainManager } from "./toolchainManager";
 
 export class ModuleConfiguratorPanel {
-  static open(firmwareRepoPath: string | undefined, deviceManager: DeviceManager, initialBoardId?: string): void {
+  static open(
+    firmwareRepoPath: string | undefined,
+    deviceManager: DeviceManager,
+    toolchainManager: ToolchainManager,
+    initialBoardId?: string,
+  ): void {
     const boards = loadBoardsFromFirmwareRepo(firmwareRepoPath);
     const selectedBoard =
       boards.find((b) => b.boardId === initialBoardId) ??
@@ -67,9 +72,8 @@ export class ModuleConfiguratorPanel {
         if (deltaStr) args.push("--modules", deltaStr);
         if (securityProfile !== "none") args.push("--security-profile", securityProfile);
         if (debugSanitizers) args.push("--debug-sanitizers");
-        const term = vscode.window.createTerminal({ name: `PylotOS Build (${boardId})`, cwd: firmwareRepoPath });
-        term.show();
-        term.sendText(buildPythonTerminalLine(args));
+        await toolchainManager.launchLocalBuild(firmwareRepoPath, args, `PylotOS Build (${boardId})`);
+        return;
       } else if (msg.type === "buildDocker") {
         if (!firmwareRepoPath) {
           vscode.window.showErrorMessage("Open the PylotOS/pylotos firmware repo (or configure pylotos.firmwareRepoPath) to build with Docker.");
@@ -77,12 +81,12 @@ export class ModuleConfiguratorPanel {
         }
         if (!commandExists("docker")) {
           const act = await vscode.window.showWarningMessage(
-            "Docker is not installed or not on PATH. Use Cloud Build (GitHub Actions) instead, or install Docker Desktop.",
+            "Docker is not installed or not on PATH. Auto-install local toolchain or Docker now?",
+            "Auto-Install Local Toolchain",
             "Use Cloud Build",
-            "Download Docker Desktop",
           );
-          if (act === "Download Docker Desktop") {
-            await vscode.env.openExternal(vscode.Uri.parse("https://www.docker.com/products/docker-desktop/"));
+          if (act === "Auto-Install Local Toolchain") {
+            await toolchainManager.runSetupWizard(firmwareRepoPath);
             return;
           }
           if (act !== "Use Cloud Build") return;

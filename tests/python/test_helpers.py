@@ -46,3 +46,18 @@ def test_sim_debug_launcher_check_only_with_sdk() -> None:
     info = json.loads(proc.stdout)
     assert info["ok"] is True
     assert info["boards"] >= 30
+
+
+def test_setup_toolchain_detect_outputs_valid_json() -> None:
+    """`setup_toolchain.py --detect` returns structured environment status JSON."""
+    proc = subprocess.run(
+        [sys.executable, str(HELPERS / "setup_toolchain.py"), "--detect"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    info = json.loads(proc.stdout)
+    assert "platform" in info
+    assert "native_ready" in info
+    assert isinstance(info["missing"], list)
+
