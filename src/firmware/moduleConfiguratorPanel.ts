@@ -11,6 +11,7 @@ import {
 } from "../catalog/boards";
 import type { DeviceManager } from "../deviceManager";
 import type { BoardCatalogEntry } from "../types";
+import { commandExists } from "../utils/pythonResolver";
 import { buildPythonTerminalLine } from "../utils/vscodePython";
 
 export class ModuleConfiguratorPanel {
@@ -74,17 +75,44 @@ export class ModuleConfiguratorPanel {
           vscode.window.showErrorMessage("Open the PylotOS/pylotos firmware repo (or configure pylotos.firmwareRepoPath) to build with Docker.");
           return;
         }
-        const pyArgs = ["tools/build.py", "--board", boardId, "--profile", profile];
-        if (deltaStr) pyArgs.push("--modules", deltaStr);
-        if (securityProfile !== "none") pyArgs.push("--security-profile", securityProfile);
-        if (debugSanitizers) pyArgs.push("--debug-sanitizers");
-        const term = vscode.window.createTerminal({ name: `PylotOS Docker Build (${boardId})`, cwd: firmwareRepoPath });
-        term.show();
-        const mountSrc = process.platform === "win32" ? '"${PWD}:/work"' : '"$PWD:/work"';
-        term.sendText(
-          `docker run --rm -v ${mountSrc} -w /work espressif/idf:v5.5.6 bash -lc "git config --global --add safe.directory '*' && python3 ${pyArgs.join(" ")}"`,
-        );
-      } else if (msg.type === "buildCloud") {
+        if (!commandExists("docker")) {
+          const act = await vscode.window.showWarningMessage(
+            "Docker is not installed or not on PATH. Use Cloud Build (GitHub Actions) instead, or install Docker Desktop.",
+            "Use Cloud Build",
+            "Download Docker Desktop",
+          );
+          if (act === "Download Docker Desktop") {
+            await vscode.env.openExternal(vscode.Uri.parse("https://www.docker.com/products/docker-desktop/"));
+            return;
+          }
+          if (act !== "Use Cloud Build") return;
+          msg.type = "buildCloud";
+        } else {
+          const pyArgs = ["tools/build.py", "--board", boardId, "--profile", profile];
+          if (deltaStr) pyArgs.push("--modules", deltaStr);
+          if (securityProfile !== "none") pyArgs.push("--security-profile", securityProfile);
+          if (debugSanitizers) pyArgs.push("--debug-sanitizers");
+          const term = vscode.window.createTerminal({ name: `PylotOS Docker Build (${boardId})`, cwd: firmwareRepoPath });
+          term.show();
+          const mountSrc = process.platform === "win32" ? '"${PWD}:/work"' : '"$PWD:/work"';
+          term.sendText(
+            `docker run --rm -v ${mountSrc} -w /work espressif/idf:v5.5.6 bash -lc "git config --global --add safe.directory '*' && python3 ${pyArgs.join(" ")}"`,
+          );
+          return;
+        }
+      }
+      if (msg.type === "buildCloud") {
+        if (!commandExists("gh")) {
+          const summary = `board=${boardId} | profile=${profile}${deltaStr ? ` | modules=${deltaStr}` : ""} | security=${securityProfile} | usb=${usbMode}`;
+          await vscode.env.clipboard.writeText(deltaStr || boardId);
+          await vscode.env.openExternal(
+            vscode.Uri.parse("https://github.com/PylotOS/pylotos/actions/workflows/custom-firmware.yml"),
+          );
+          vscode.window.showInformationMessage(
+            `Opened GitHub Actions Custom Firmware Builder (${summary}). Click 'Run workflow' to build in the cloud!`,
+          );
+          return;
+        }
         const ghArgs = [
           "gh workflow run custom-firmware.yml -R PylotOS/pylotos",
           `-f board=${boardId}`,

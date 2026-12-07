@@ -129,3 +129,15 @@ export function formatPythonTerminalCommand(
   const allArgs = [...py.prefixArgs, ...args].map(quoteArg);
   return [cmdPart, ...allArgs].join(" ");
 }
+
+/**
+ * Check whether an executable (`docker`, `gh`, `make`, etc.) is available on PATH.
+ */
+export function commandExists(bin: string): boolean {
+  try {
+    execFileSync(bin, ["--version"], { stdio: "ignore", timeout: 2500 });
+    return true;
+  } catch {
+    return false;
+  }
+}
