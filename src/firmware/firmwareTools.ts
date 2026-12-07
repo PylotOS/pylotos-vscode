@@ -8,6 +8,7 @@ import {
   checkCModuleStubParity,
   generateBoardFiles,
 } from "./firmwareCore";
+import { buildPythonTerminalLine, getWorkspacePython } from "../utils/vscodePython";
 
 export async function runBoardPortingWizard(firmwareRepoPath?: string): Promise<void> {
   if (!firmwareRepoPath) {
@@ -78,7 +79,7 @@ export async function runQemuSmokeTest(firmwareRepoPath?: string): Promise<void>
   const boardId = vscode.workspace.getConfiguration("pylotos").get<string>("targetBoard", "m5stack_cardputer_adv");
   const term = vscode.window.createTerminal({ name: `PylotOS QEMU Smoke (${boardId})`, cwd: firmwareRepoPath });
   term.show();
-  term.sendText(`python3 tools/qemu_smoke.py --board ${boardId}`);
+  term.sendText(buildPythonTerminalLine(["tools/qemu_smoke.py", "--board", boardId]));
 }
 
 export async function runStubParityCheck(firmwareRepoPath?: string, sdkRepoPath?: string): Promise<void> {
@@ -139,7 +140,8 @@ export async function configureMcpBridgeFile(
       existing = {};
     }
   }
-  const generated = buildMcpBridgeConfig(repoPath, hosts);
+  const py = getWorkspacePython();
+  const generated = buildMcpBridgeConfig(repoPath, hosts, py.command, py.prefixArgs);
   const merged = {
     ...existing,
     mcpServers: {

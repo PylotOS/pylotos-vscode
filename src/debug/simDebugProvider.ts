@@ -3,6 +3,7 @@ import * as fs from "node:fs";
 import * as net from "node:net";
 import * as path from "node:path";
 import * as vscode from "vscode";
+import { getWorkspacePython } from "../utils/vscodePython";
 
 function findFreePort(): Promise<number> {
   return new Promise((resolve, reject) => {
@@ -61,10 +62,6 @@ export class SimulatorDebugProvider implements vscode.DebugConfigurationProvider
 
   constructor(private readonly extensionPath: string) {}
 
-  private get pythonCmd(): string {
-    return vscode.workspace.getConfiguration("pylotos").get<string>("pythonPath", "python3") || "python3";
-  }
-
   private get launcherScript(): string {
     return path.join(this.extensionPath, "python_helpers", "sim_debug_launcher.py");
   }
@@ -75,10 +72,11 @@ export class SimulatorDebugProvider implements vscode.DebugConfigurationProvider
     }
     const port = await findFreePort();
     const sdkSrc = detectSdkSrcPath();
-    const args = [this.launcherScript, scriptPath, "--board", boardId, "--port", String(port), "--theme", theme];
+    const py = getWorkspacePython();
+    const args = [...py.prefixArgs, this.launcherScript, scriptPath, "--board", boardId, "--port", String(port), "--theme", theme];
     if (sdkSrc) args.push("--sdk-path", sdkSrc);
 
-    const proc = spawn(this.pythonCmd, args, { stdio: ["pipe", "pipe", "pipe"] });
+    const proc = spawn(py.command, args, { stdio: ["pipe", "pipe", "pipe"] });
     this.previewProc = proc;
     const outChan = vscode.window.createOutputChannel("PylotOS Simulator");
     outChan.show(true);

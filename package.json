@@ -506,8 +506,8 @@
         },
         "pylotos.pythonPath": {
           "type": "string",
-          "default": "python3",
-          "description": "Python interpreter used for pylotos-sim, USB serial bridge, esptool, and firmware tools."
+          "default": "",
+          "description": "Python interpreter path used for pylotos-sim, USB serial bridge, esptool, and firmware tools. Leave empty to auto-detect (IDF_PYTHON_ENV_PATH, .venv, python/py -3 on Windows, python3 on Linux/macOS)."
         },
         "pylotos.firmwareRepoPath": {
           "type": "string",

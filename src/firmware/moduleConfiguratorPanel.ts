@@ -11,6 +11,7 @@ import {
 } from "../catalog/boards";
 import type { DeviceManager } from "../deviceManager";
 import type { BoardCatalogEntry } from "../types";
+import { buildPythonTerminalLine } from "../utils/vscodePython";
 
 export class ModuleConfiguratorPanel {
   static open(firmwareRepoPath: string | undefined, deviceManager: DeviceManager, initialBoardId?: string): void {
@@ -61,13 +62,13 @@ export class ModuleConfiguratorPanel {
           vscode.window.showErrorMessage("Open the PylotOS/pylotos firmware repo (or configure pylotos.firmwareRepoPath) to build locally.");
           return;
         }
-        const args = [`python3 tools/build.py --board ${boardId} --profile ${profile}`];
-        if (deltaStr) args.push(`--modules ${deltaStr}`);
-        if (securityProfile !== "none") args.push(`--security-profile ${securityProfile}`);
+        const args = ["tools/build.py", "--board", boardId, "--profile", profile];
+        if (deltaStr) args.push("--modules", deltaStr);
+        if (securityProfile !== "none") args.push("--security-profile", securityProfile);
         if (debugSanitizers) args.push("--debug-sanitizers");
         const term = vscode.window.createTerminal({ name: `PylotOS Build (${boardId})`, cwd: firmwareRepoPath });
         term.show();
-        term.sendText(args.join(" "));
+        term.sendText(buildPythonTerminalLine(args));
       } else if (msg.type === "buildCloud") {
         const ghArgs = [
           "gh workflow run custom-firmware.yml -R PylotOS/pylotos",

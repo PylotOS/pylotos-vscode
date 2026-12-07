@@ -4,14 +4,11 @@ import * as os from "node:os";
 import * as path from "node:path";
 import * as vscode from "vscode";
 import type { UsbSerialPortInfo } from "../types";
+import { buildPythonTerminalLine, getWorkspacePython } from "../utils/vscodePython";
 import { patchFullBinaryWithNvs } from "./nvsProvisioner";
 
 export class UsbSerialBridge {
   constructor(private readonly extensionPath: string) {}
-
-  private get pythonCmd(): string {
-    return vscode.workspace.getConfiguration("pylotos").get<string>("pythonPath", "python3") || "python3";
-  }
 
   private get helperScript(): string {
     return path.join(this.extensionPath, "python_helpers", "usb_serial_bridge.py");
@@ -19,7 +16,10 @@ export class UsbSerialBridge {
 
   async listPorts(): Promise<UsbSerialPortInfo[]> {
     return new Promise((resolve) => {
-      const proc = spawn(this.pythonCmd, [this.helperScript, "list"], { stdio: ["ignore", "pipe", "pipe"] });
+      const py = getWorkspacePython();
+      const proc = spawn(py.command, [...py.prefixArgs, this.helperScript, "list"], {
+        stdio: ["ignore", "pipe", "pipe"],
+      });
       let out = "";
       proc.stdout.on("data", (d: Buffer) => {
         out += d.toString("utf8");
@@ -38,9 +38,10 @@ export class UsbSerialBridge {
 
   async execTtyCommand(port: string, command: string, baud = 115200): Promise<string> {
     return new Promise((resolve, reject) => {
+      const py = getWorkspacePython();
       const proc = spawn(
-        this.pythonCmd,
-        [this.helperScript, "exec", "--port", port, "--baud", String(baud), "--command", command],
+        py.command,
+        [...py.prefixArgs, this.helperScript, "exec", "--port", port, "--baud", String(baud), "--command", command],
         { stdio: ["ignore", "pipe", "pipe"] },
       );
       let out = "";
@@ -77,9 +78,12 @@ export class UsbSerialBridge {
       open: () => {
         writeEmitter.fire(`\x1b[36m[PylotOS USB TTY]\x1b[0m Connecting to ${port} @ ${baud} baud...\r\n`);
         writeEmitter.fire(`\x1b[90mType 'help' for pylot> CLI, 'repl' for MicroPython >>>, or 'icd hw' for live hardware JSON.\x1b[0m\r\n\r\n`);
-        child = spawn(this.pythonCmd, [this.helperScript, "terminal", "--port", port, "--baud", String(baud)], {
-          stdio: ["pipe", "pipe", "pipe"],
-        });
+        const py = getWorkspacePython();
+        child = spawn(
+          py.command,
+          [...py.prefixArgs, this.helperScript, "terminal", "--port", port, "--baud", String(baud)],
+          { stdio: ["pipe", "pipe", "pipe"] },
+        );
         child.stdout.on("data", (buf: Buffer) => {
           writeEmitter.fire(buf.toString("utf8").replace(/\r?\n/g, "\r\n"));
         });
@@ -129,7 +133,19 @@ export class UsbSerialBridge {
 
     const term = vscode.window.createTerminal({ name: `PylotOS Flash (${opts.chip})` });
     term.show();
-    const cmd = `${this.pythonCmd} "${this.helperScript}" flash --port "${opts.port}" --chip ${opts.chip} --offset ${opts.flashOffset} --bin "${targetBin}"`;
-    term.sendText(cmd);
+    term.sendText(
+      buildPythonTerminalLine([
+        this.helperScript,
+        "flash",
+        "--port",
+        opts.port,
+        "--chip",
+        opts.chip,
+        "--offset",
+        opts.flashOffset,
+        "--bin",
+        targetBin,
+      ]),
+    );
   }
 }

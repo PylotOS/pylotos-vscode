@@ -244,7 +244,12 @@ ${opts.psramMb > 0 ? "CONFIG_SPIRAM=y\n" : "CONFIG_SPIRAM=n\n"}`;
   };
 }
 
-export function buildMcpBridgeConfig(firmwareRepoPath: string, deviceHosts: string[] = []): Record<string, unknown> {
+export function buildMcpBridgeConfig(
+  firmwareRepoPath: string,
+  deviceHosts: string[] = [],
+  pythonCmd = "python3",
+  pythonPrefixArgs: string[] = [],
+): Record<string, unknown> {
   const env: Record<string, string> = {};
   if (deviceHosts.length > 0) {
     env.PYLOTOS_DEVICES = deviceHosts.join(",");
@@ -252,8 +257,8 @@ export function buildMcpBridgeConfig(firmwareRepoPath: string, deviceHosts: stri
   return {
     mcpServers: {
       pylotos: {
-        command: "python3",
-        args: ["-m", "tools.mcp_bridge"],
+        command: pythonCmd,
+        args: [...pythonPrefixArgs, "-m", "tools.mcp_bridge"],
         cwd: firmwareRepoPath,
         ...(Object.keys(env).length > 0 ? { env } : {}),
       },

@@ -24,6 +24,7 @@ import { ModuleConfiguratorPanel } from "./firmware/moduleConfiguratorPanel";
 import { HardwareInspectorPanel } from "./icd/hardwareInspectorPanel";
 import { UsbSerialBridge } from "./transport/usbBridge";
 import type { PylotDevice } from "./types";
+import { buildPythonTerminalLine } from "./utils/vscodePython";
 import {
   AppsTreeProvider,
   DevicesTreeProvider,
@@ -345,7 +346,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     const board = vscode.workspace.getConfiguration("pylotos").get<string>("targetBoard", "m5stack_cardputer_adv");
     const term = vscode.window.createTerminal({ name: `PylotOS Build (${board})`, cwd: firmwareRepoPath });
     term.show();
-    term.sendText(`python3 tools/build.py --board ${board}`);
+    term.sendText(buildPythonTerminalLine(["tools/build.py", "--board", board]));
   });
 
   register("pylotos.triggerCloudBuild", () => {
