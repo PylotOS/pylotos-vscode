@@ -424,6 +424,12 @@
         "title": "Setup / Auto-Install Local Firmware Toolchain (ESP-IDF v5.5.6 + make/gcc)",
         "category": "PylotOS",
         "icon": "$(tools)"
+      },
+      {
+        "command": "pylotos.updateExtension",
+        "title": "Update Extension to Latest (Nightly)",
+        "category": "PylotOS",
+        "icon": "$(cloud-download)"
       }
     ],
     "menus": {

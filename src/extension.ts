@@ -25,6 +25,7 @@ import { ToolchainManager } from "./firmware/toolchainManager";
 import { HardwareInspectorPanel } from "./icd/hardwareInspectorPanel";
 import { UsbSerialBridge } from "./transport/usbBridge";
 import type { PylotDevice } from "./types";
+import { updateExtensionToLatestNightly } from "./utils/selfUpdater";
 import {
   AppsTreeProvider,
   DevicesTreeProvider,
@@ -332,6 +333,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
   register("pylotos.streamDeviceLogs", () => logStreamer.start());
   register("pylotos.configureStubs", () => configurePythonStubs(context.extensionPath, true));
+  register("pylotos.updateExtension", () => updateExtensionToLatestNightly());
 
   // --- Firmware & Board Studio Commands ---
   register("pylotos.setupToolchain", () => toolchainManager.runSetupWizard(firmwareRepoPath));

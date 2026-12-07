@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: write
+
 jobs:
   verify:
     strategy:
@@ -35,3 +38,49 @@ jobs:
         with:
           name: pylotos-vscode-vsix
           path: dist/pylotos-vscode.vsix
+
+  publish-nightly:
+    name: Update Rolling Nightly Release (.vsix)
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: pylotos-vscode-vsix
+          path: dist
+      - name: Generate nightly-meta.json
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          BUILT_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          VER="$(node -p "require('./package.json').version")"
+          cat <<EOF > dist/nightly-meta.json
+          {
+            "sha": "${GITHUB_SHA}",
+            "shortSha": "${SHORT_SHA}",
+            "version": "${VER}",
+            "builtAt": "${BUILT_AT}",
+            "vsixUrl": "https://github.com/${GITHUB_REPOSITORY}/releases/download/nightly/pylotos-vscode.vsix"
+          }
+          EOF
+      - name: Point rolling nightly tag to HEAD
+        run: |
+          git tag -f nightly "${GITHUB_SHA}"
+          git push -f origin refs/tags/nightly
+      - name: Update rolling nightly pre-release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: nightly
+          name: "PylotOS IDE Extension — Rolling Nightly Build"
+          body: |
+            Automated rolling nightly `.vsix` build from `main` (`${{ github.sha }}`).
+
+            - **1-Click Update inside IDE:** Run `PylotOS: Update Extension to Latest (Nightly)`
+            - **Direct VSIX download:** `pylotos-vscode.vsix` (no ZIP extraction needed)
+            - **CLI overwrite (no uninstall needed):** `code --install-extension pylotos-vscode.vsix --force`
+          prerelease: true
+          make_latest: false
+          files: |
+            dist/pylotos-vscode.vsix
+            dist/nightly-meta.json

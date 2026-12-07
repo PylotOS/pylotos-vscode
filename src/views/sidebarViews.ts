@@ -150,6 +150,7 @@ export class TemplatesTreeProvider implements vscode.TreeDataProvider<PylotTreeI
       { label: "Live Physical LCD Mirror", desc: "RLE-565 Canvas + Keys", icon: "device-mobile", cmd: "pylotos.openScreenMirror" },
       { label: "Configure Python .pyi Stubs", desc: "BasedPyright / Pyright", icon: "symbol-interface", cmd: "pylotos.configureStubs" },
       { label: "Package .pylot-app Bundle", desc: "App Store v1", icon: "package", cmd: "pylotos.packPylotApp" },
+      { label: "Update Extension to Latest (Nightly)", desc: "1-Click In-IDE Update", icon: "cloud-download", cmd: "pylotos.updateExtension" },
     ];
     return entries.map((e) => {
       const item = new PylotTreeItem(e.label);
